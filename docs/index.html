@@ -431,18 +431,95 @@ cp council-agent/agents/*.md ~/.config/opencode/agents/">copy</button>
     </div>
   </section>
 
+  <!-- EXAMPLE -->
+  <section id="example">
+    <div class="wrap">
+      <div class="sec-label">08 / Example report</div>
+      <h2>A real report, not a mock.</h2>
+      <p class="sec-sub">Council reviewed <code class="mono" style="color:var(--text)">examples/buggy_invoice.py</code> in quick mode. This is the actual output, condensed.</p>
+      <div class="code" style="white-space:pre-wrap; line-height:1.7; font-size:13px">
+<span style="color:var(--green)">$ council examples/buggy_invoice.py --mode quick</span>
+
+<span style="color:var(--amber);font-weight:700">VERDICT</span>  needs work
+<span style="color:var(--muted)">the happy path prints, but empty input, dishonest discounts and mixed currencies produce wrong money.</span>
+
+<span style="color:var(--red);font-weight:700">BLOCKERS</span>
+<span style="color:var(--violet)">[auditor]</span> buggy_invoice.py:12  average_invoice divides by len()
+<span style="color:var(--dim)">  scenario</span>  average_invoice([])
+<span style="color:var(--dim)">  expected</span>  0 or a clear error
+<span style="color:var(--dim)">  actual</span>    <span style="color:var(--red)">ZeroDivisionError</span>
+
+<span style="color:var(--red)">[malicious user]</span> buggy_invoice.py:17  percent is not validated
+<span style="color:var(--dim)">  scenario</span>  apply_discount(data, 150) or (data, -10)
+<span style="color:var(--dim)">  expected</span>  reject out-of-range input
+<span style="color:var(--dim)">  actual</span>    <span style="color:var(--red)">150% → negative invoice, -10 silently surcharges</span>
+
+<span style="color:var(--violet)">[auditor]</span> buggy_invoice.py:7  currency stored, never consulted
+<span style="color:var(--dim)">  scenario</span>  one USD and one EUR invoice
+<span style="color:var(--dim)">  expected</span>  refuse or convert
+<span style="color:var(--dim)">  actual</span>    <span style="color:var(--red)">sums 100 USD + 100 EUR into 200</span>
+
+<span style="color:var(--amber);font-weight:700">SHOULD FIX</span>
+<span style="color:var(--violet)">[auditor]</span>     format_money concatenates: $19.999
+<span style="color:var(--violet)">[auditor]</span>     float money; Decimal imported but unused
+<span style="color:var(--cyan)">[maintainer]</span>  total rounded before averaging
+<span style="color:var(--cyan)">[maintainer]</span>  apply_discount mutates the caller's list
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq">
+    <div class="wrap">
+      <div class="sec-label">09 / FAQ</div>
+      <h2>Questions worth asking.</h2>
+      <div class="why-grid" style="margin-top:38px">
+        <div class="why-card">
+          <h3>Does it edit my code?</h3>
+          <p>No. The reviewer runs read-only by permission. It reports; you decide.</p>
+        </div>
+        <div class="why-card">
+          <h3>What can I review?</h3>
+          <p>Code, diffs, documents, prompts, UI specs, schemas, datasets, READMEs.</p>
+        </div>
+        <div class="why-card">
+          <h3>Does my code leave my machine?</h3>
+          <p>It runs in your OpenCode session on the model you configured. There is no external service.</p>
+        </div>
+        <div class="why-card">
+          <h3>How many roles run?</h3>
+          <p>3–7 per run, depending on the mode and the artifact.</p>
+        </div>
+        <div class="why-card">
+          <h3>How do I get multi-brain mode?</h3>
+          <p>Select <code class="mono" style="color:var(--text)">council-lead</code>. It proposes a roster of models and focuses, and asks before spending.</p>
+        </div>
+        <div class="why-card">
+          <h3>Can I add my own roles?</h3>
+          <p>Yes. Edit the role catalog in <code class="mono" style="color:var(--text)">agents/council.md</code>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- LANGUAGES -->
   <section id="languages">
     <div class="wrap">
-      <div class="sec-label">08 / Languages</div>
+      <div class="sec-label">10 / Languages</div>
       <h2>Read it in your language.</h2>
-      <p class="sec-sub">The README ships in five languages.</p>
+      <p class="sec-sub">The README ships in eleven languages.</p>
       <div class="langs">
         <a class="lang on" href="https://github.com/ildargiv/council-agent/blob/main/README.md">English</a>
         <a class="lang" href="https://github.com/ildargiv/council-agent/blob/main/README.ru.md">Русский</a>
         <a class="lang" href="https://github.com/ildargiv/council-agent/blob/main/README.zh.md">中文</a>
         <a class="lang" href="https://github.com/ildargiv/council-agent/blob/main/README.es.md">Español</a>
         <a class="lang" href="https://github.com/ildargiv/council-agent/blob/main/README.de.md">Deutsch</a>
+        <a class="lang" href="https://github.com/ildargiv/council-agent/blob/main/README.fr.md">Français</a>
+        <a class="lang" href="https://github.com/ildargiv/council-agent/blob/main/README.pt.md">Português</a>
+        <a class="lang" href="https://github.com/ildargiv/council-agent/blob/main/README.ja.md">日本語</a>
+        <a class="lang" href="https://github.com/ildargiv/council-agent/blob/main/README.ko.md">한국어</a>
+        <a class="lang" href="https://github.com/ildargiv/council-agent/blob/main/README.hi.md">हिन्दी</a>
+        <a class="lang" href="https://github.com/ildargiv/council-agent/blob/main/README.ar.md">العربية</a>
       </div>
     </div>
   </section>
