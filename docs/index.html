@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Council Agent — one artifact, many minds</title>
+<meta name="description" content="A multi-perspective reviewer for OpenCode. It looks at one artifact through incompatible roles and returns verifiable findings, not opinions.">
+<meta property="og:title" content="Council Agent">
+<meta property="og:description" content="One artifact. Many minds. A multi-perspective reviewer for OpenCode.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ildargiv.github.io/council-agent/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0c10'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23f0b429' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23f0b429'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0a0c10;
+    --panel: #10141b;
+    --panel-2: #141924;
+    --line: #232a37;
+    --text: #e7eaf0;
+    --muted: #98a2b3;
+    --dim: #6b7484;
+    --amber: #f0b429;
+    --cyan: #67e8f9;
+    --violet: #c4b5fd;
+    --green: #86efac;
+    --red: #fca5a5;
+    --mono: ui-monospace, "SFMono-Regular", "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--amber); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  .mono { font-family: var(--mono); }
+
+  /* ---------- header ---------- */
+  header {
+    position: sticky; top: 0; z-index: 50;
+    backdrop-filter: blur(12px);
+    background: rgba(10, 12, 16, .78);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-weight: 700; letter-spacing: .02em; color: var(--text); }
+  .brand:hover { text-decoration: none; }
+  .brand svg { display: block; }
+  .nav-links { display: flex; gap: 22px; align-items: center; font-size: 14px; }
+  .nav-links a { color: var(--muted); }
+  .nav-links a:hover { color: var(--text); text-decoration: none; }
+  .nav-cta {
+    border: 1px solid var(--line); border-radius: 8px; padding: 7px 14px; color: var(--text) !important;
+    background: var(--panel);
+  }
+  .nav-cta:hover { border-color: var(--amber); }
+  @media (max-width: 720px) { .nav-links a:not(.nav-cta) { display: none; } }
+
+  /* ---------- hero ---------- */
+  .hero { position: relative; padding: 96px 0 64px; overflow: hidden; }
+  .hero::before {
+    content: ""; position: absolute; inset: -40% -20% auto; height: 720px; pointer-events: none;
+    background:
+      radial-gradient(600px 320px at 22% 30%, rgba(240, 180, 41, .13), transparent 70%),
+      radial-gradient(520px 300px at 78% 18%, rgba(103, 232, 249, .10), transparent 70%);
+  }
+  .hero .wrap { position: relative; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-family: var(--mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--amber); border: 1px solid rgba(240, 180, 41, .3); border-radius: 999px;
+    padding: 6px 14px; background: rgba(240, 180, 41, .06);
+  }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 10px var(--amber); }
+  h1 {
+    font-size: clamp(42px, 7vw, 76px); line-height: 1.02; letter-spacing: -.035em;
+    margin: 26px 0 18px; font-weight: 800;
+  }
+  h1 .thin { color: var(--dim); font-weight: 300; }
+  .lede { font-size: clamp(17px, 2vw, 21px); color: var(--muted); max-width: 720px; margin: 0 0 32px; }
+  .lede strong { color: var(--text); font-weight: 600; }
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 48px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 9px; padding: 12px 20px; border-radius: 10px;
+    font-weight: 600; font-size: 15px; border: 1px solid transparent;
+  }
+  .btn:hover { text-decoration: none; }
+  .btn-primary { background: var(--amber); color: #171003; }
+  .btn-primary:hover { background: #ffc94a; }
+  .btn-ghost { border-color: var(--line); color: var(--text); background: var(--panel); }
+  .btn-ghost:hover { border-color: var(--amber); }
+
+  /* ---------- terminal ---------- */
+  .terminal-shell {
+    border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+    background: #05070a; box-shadow: 0 30px 80px rgba(0, 0, 0, .55);
+  }
+  .terminal-bar {
+    display: flex; align-items: center; gap: 8px; padding: 11px 14px;
+    background: #0d1118; border-bottom: 1px solid var(--line);
+  }
+  .tdot { width: 11px; height: 11px; border-radius: 50%; }
+  .tdot.r { background: #ff5f57; } .tdot.y { background: #febc2e; } .tdot.g { background: #28c840; }
+  .terminal-title { margin-left: 10px; font-family: var(--mono); font-size: 12px; color: var(--dim); }
+  .terminal-shell img { display: block; width: 100%; height: auto; }
+
+  /* ---------- sections ---------- */
+  section { padding: 84px 0; border-top: 1px solid var(--line); }
+  .sec-label { font-family: var(--mono); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--amber); margin-bottom: 14px; }
+  h2 { font-size: clamp(28px, 4vw, 40px); letter-spacing: -.025em; margin: 0 0 14px; line-height: 1.15; }
+  .sec-sub { color: var(--muted); max-width: 680px; margin: 0 0 42px; font-size: 17px; }
+
+  /* why */
+  .why-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .why-card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+  .why-card h3 { margin: 0 0 8px; font-size: 16px; }
+  .why-card p { margin: 0; color: var(--muted); font-size: 14.5px; }
+  .why-card .ico { font-family: var(--mono); color: var(--amber); font-size: 18px; margin-bottom: 12px; display: block; }
+
+  /* roles */
+  .role-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+  .role-group { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+  .role-group h3 { display: flex; align-items: center; gap: 9px; margin: 0 0 14px; font-size: 15px; font-family: var(--mono); letter-spacing: .02em; }
+  .tag { width: 8px; height: 8px; border-radius: 2px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chip { font-size: 12.5px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); background: var(--panel-2); }
+  .role-group.ant h3 { color: var(--red); } .role-group.ant .tag { background: var(--red); }
+  .role-group.usr h3 { color: var(--cyan); } .role-group.usr .tag { background: var(--cyan); }
+  .role-group.pro h3 { color: var(--violet); } .role-group.pro .tag { background: var(--violet); }
+  .role-group.prd h3 { color: var(--green); } .role-group.prd .tag { background: var(--green); }
+
+  /* protocol */
+  .steps { display: grid; gap: 0; border-left: 1px solid var(--line); margin-left: 8px; }
+  .step { position: relative; padding: 0 0 30px 30px; }
+  .step:last-child { padding-bottom: 0; }
+  .step::before {
+    content: ""; position: absolute; left: -5px; top: 6px; width: 9px; height: 9px; border-radius: 50%;
+    background: var(--amber); box-shadow: 0 0 0 4px rgba(240, 180, 41, .12);
+  }
+  .step h3 { margin: 0 0 4px; font-size: 16px; }
+  .step p { margin: 0; color: var(--muted); font-size: 14.5px; }
+  .step code { font-family: var(--mono); font-size: 13px; color: var(--amber); }
+
+  /* parallel brains */
+  .brains { display: grid; grid-template-columns: 1fr auto 1fr; gap: 22px; align-items: center; }
+  .brain-col { display: grid; gap: 10px; }
+  .brain {
+    border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: var(--panel);
+    display: flex; gap: 12px; align-items: flex-start;
+  }
+  .brain .letter {
+    flex: none; width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center;
+    font-family: var(--mono); font-size: 13px; font-weight: 700; color: #171003; background: var(--amber);
+  }
+  .brain.b .letter { background: var(--cyan); } .brain.c .letter { background: var(--violet); } .brain.d .letter { background: var(--green); }
+  .brain strong { display: block; font-size: 14px; }
+  .brain span { color: var(--muted); font-size: 13px; }
+  .merge-arrow { font-family: var(--mono); color: var(--dim); font-size: 13px; text-align: center; line-height: 1.5; }
+  .report {
+    border: 1px solid rgba(240, 180, 41, .3); border-radius: 12px; padding: 16px; background: rgba(240, 180, 41, .05);
+    font-family: var(--mono); font-size: 12.5px; color: var(--muted); white-space: pre-wrap;
+  }
+  .report .k { color: var(--amber); }
+  @media (max-width: 820px) {
+    .brains { grid-template-columns: 1fr; }
+    .merge-arrow { transform: rotate(90deg); padding: 6px 0; }
+  }
+
+  /* modes */
+  .modes { display: flex; flex-wrap: wrap; gap: 10px; }
+  .mode { font-family: var(--mono); font-size: 13px; padding: 8px 14px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); color: var(--muted); }
+  .mode b { color: var(--text); font-weight: 600; }
+  .mode.hot { border-color: rgba(240, 180, 41, .4); color: var(--text); background: rgba(240, 180, 41, .07); }
+
+  /* models */
+  .tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+  .tier { border: 1px solid var(--line); border-radius: 14px; padding: 20px; background: var(--panel); }
+  .tier h3 { margin: 0 0 6px; font-size: 15px; }
+  .tier .price { font-family: var(--mono); font-size: 12px; color: var(--green); margin-bottom: 10px; }
+  .tier p { margin: 0; color: var(--muted); font-size: 14px; }
+  .tier.paid { border-color: rgba(240, 180, 41, .35); }
+  .tier.paid .price { color: var(--amber); }
+
+  /* install */
+  .install-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 26px; align-items: start; }
+  @media (max-width: 820px) { .install-grid { grid-template-columns: 1fr; } }
+  .code {
+    background: #05070a; border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px;
+    font-family: var(--mono); font-size: 13.5px; color: var(--muted); overflow-x: auto; position: relative;
+  }
+  .code .c { color: var(--dim); }
+  .code .p { color: var(--green); }
+  .code .hl { color: var(--amber); }
+  .copy-btn {
+    position: absolute; top: 10px; right: 10px; font-family: var(--mono); font-size: 11px;
+    background: var(--panel); color: var(--muted); border: 1px solid var(--line); border-radius: 6px;
+    padding: 4px 9px; cursor: pointer;
+  }
+  .copy-btn:hover { color: var(--text); border-color: var(--amber); }
+  .install-note { color: var(--muted); font-size: 14.5px; margin-top: 14px; }
+  .install-note code { font-family: var(--mono); color: var(--text); font-size: 13px; }
+
+  /* languages */
+  .langs { display: flex; flex-wrap: wrap; gap: 10px; }
+  .lang { border: 1px solid var(--line); border-radius: 8px; padding: 7px 13px; color: var(--muted); font-size: 14px; background: var(--panel); }
+  .lang:hover { color: var(--text); border-color: var(--amber); text-decoration: none; }
+  .lang.on { color: var(--text); border-color: var(--amber); }
+
+  footer { border-top: 1px solid var(--line); padding: 40px 0 56px; color: var(--dim); font-size: 13.5px; }
+  .foot { display: flex; justify-content: space-between; gap: 18px; flex-wrap: wrap; align-items: center; }
+  .foot .mono { font-size: 12px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#top">
+      <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="#f0b429" stroke-width="2"/><circle cx="16" cy="16" r="4" fill="#f0b429"/></svg>
+      council<span style="color:var(--dim)">.agent</span>
+    </a>
+    <nav class="nav-links">
+      <a href="#roles">Roles</a>
+      <a href="#how">How it works</a>
+      <a href="#install">Install</a>
+      <a class="nav-cta" href="https://github.com/ildargiv/council-agent">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="wrap">
+      <span class="eyebrow"><span class="dot"></span> multi-persona review for OpenCode</span>
+      <h1>One artifact.<br><span class="thin">Many minds.</span></h1>
+      <p class="lede">Council makes one agent look at your code, docs, UI or prompt through <strong>incompatible lenses</strong> — then returns findings you can actually verify, not opinions you have to trust.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://github.com/ildargiv/council-agent">Get it on GitHub ↗</a>
+        <a class="btn btn-ghost" href="#install">Install</a>
+      </div>
+
+      <div class="terminal-shell">
+        <div class="terminal-bar">
+          <span class="tdot r"></span><span class="tdot y"></span><span class="tdot g"></span>
+          <span class="terminal-title">council — reviewing examples/buggy_invoice.py</span>
+        </div>
+        <img src="assets/terminal-demo.svg" alt="Council reviewing a small Python script: verdict, blockers and should-fix findings with file and line references" width="1080" height="620">
+      </div>
+    </div>
+  </div>
+
+  <!-- WHY -->
+  <section id="why">
+    <div class="wrap">
+      <div class="sec-label">01 / Why</div>
+      <h2>One voice has blind spots.</h2>
+      <p class="sec-sub">A normal review gives you a single perspective. Council forces the artifact through perspectives that disagree by design, then makes every claim checkable.</p>
+      <div class="why-grid">
+        <div class="why-card">
+          <span class="ico">⚖</span>
+          <h3>Steelman first</h3>
+          <p>The strongest version of your intent is stated before anyone attacks it, so critique hits the real thing, not a straw man.</p>
+        </div>
+        <div class="why-card">
+          <span class="ico">⌖</span>
+          <h3>Evidence or it didn't happen</h3>
+          <p>Every finding carries a location, a scenario, expected vs actual, and how to verify it. No vague "possibly problematic".</p>
+        </div>
+        <div class="why-card">
+          <span class="ico">⇄</span>
+          <h3>Disagreement is a feature</h3>
+          <p>When two roles want opposite things, Council doesn't average them. It turns the conflict into a decision with a price on each side.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROLES -->
+  <section id="roles">
+    <div class="wrap">
+      <div class="sec-label">02 / The council</div>
+      <h2>A room full of disagreeing experts.</h2>
+      <p class="sec-sub">Not all of them run at once. Council picks 3–7 roles that fit the artifact.</p>
+      <div class="role-groups">
+        <div class="role-group ant">
+          <h3><span class="tag"></span>ANTAGONISTS</h3>
+          <div class="chips">
+            <span class="chip">devil's advocate</span><span class="chip">steelman</span><span class="chip">red team</span><span class="chip">"prove it" skeptic</span>
+          </div>
+        </div>
+        <div class="role-group usr">
+          <h3><span class="tag"></span>USERS</h3>
+          <div class="chips">
+            <span class="chip">first-day newcomer</span><span class="chip">exhausted at 3am</span><span class="chip">hostile user</span><span class="chip">accessibility-constrained</span><span class="chip">cultural outsider</span>
+          </div>
+        </div>
+        <div class="role-group pro">
+          <h3><span class="tag"></span>PROFESSIONAL LENSES</h3>
+          <div class="chips">
+            <span class="chip">auditor</span><span class="chip">security engineer</span><span class="chip">lawyer</span><span class="chip">on-call</span><span class="chip">load engineer</span><span class="chip">chaos engineer</span><span class="chip">maintainer in 2 years</span><span class="chip">archivist</span>
+          </div>
+        </div>
+        <div class="role-group prd">
+          <h3><span class="tag"></span>PRODUCT ROLES</h3>
+          <div class="chips">
+            <span class="chip">the person who pays</span><span class="chip">competitor</span><span class="chip">scandal journalist</span><span class="chip">privacy paranoid</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW -->
+  <section id="how">
+    <div class="wrap">
+      <div class="sec-label">03 / Protocol</div>
+      <h2>From artifact to honest report.</h2>
+      <p class="sec-sub">Every Council run follows the same seven beats.</p>
+      <div class="steps">
+        <div class="step"><h3>Passport</h3><p>What is this, who is it for, what does it promise. Three to five lines.</p></div>
+        <div class="step"><h3>Steelman</h3><p>The strongest version of the intent, before any attack.</p></div>
+        <div class="step"><h3>Role selection</h3><p>Which lenses fit this artifact, and why. One line per role.</p></div>
+        <div class="step"><h3>Run</h3><p>Each role reports: what it checked, what it found, what it couldn't.</p></div>
+        <div class="step"><h3>Cross-examination</h3><p>Where roles contradict each other, the conflict becomes a decision with a price on each side.</p></div>
+        <div class="step"><h3>Sort</h3><p><code>Blockers</code> → <code>Should fix</code> → <code>Polish</code> → <code>Open questions</code>.</p></div>
+        <div class="step"><h3>Verdict</h3><p>One line, plus the next step. The goal is clarity, not the longest list of complaints.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PARALLEL BRAINS -->
+  <section id="brains">
+    <div class="wrap">
+      <div class="sec-label">04 / Parallel brains</div>
+      <h2>Different models. Different blind spots.</h2>
+      <p class="sec-sub"><code class="mono" style="color:var(--amber)">council-lead</code> can fan out several Council instances on different models and synthesize what comes back.</p>
+      <div class="brains">
+        <div class="brain-col">
+          <div class="brain"><span class="letter">A</span><div><strong>Red team</strong><span>devil's advocate + attack</span></div></div>
+          <div class="brain b"><span class="letter">B</span><div><strong>User</strong><span>newcomer, tired, hostile, a11y</span></div></div>
+          <div class="brain c"><span class="letter">C</span><div><strong>Operations</strong><span>auditor, on-call, maintainer</span></div></div>
+          <div class="brain d"><span class="letter">D</span><div><strong>Defense</strong><span>steelman, lawyer, privacy</span></div></div>
+        </div>
+        <div class="merge-arrow">──▶<br>merge</div>
+        <div class="report"><span class="k">Verdict:</span> needs work
+<span class="k">Blockers:</span> 2
+<span class="k">Should fix:</span> 5
+<span class="k">Disagreements:</span> 1
+<span class="k">Not checked:</span> 2
+
+<span style="color:var(--dim)">consensus → high confidence
+single brain → verify
+contradiction → decision</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODES -->
+  <section id="modes">
+    <div class="wrap">
+      <div class="sec-label">05 / Modes</div>
+      <h2>Dial the depth.</h2>
+      <p class="sec-sub">One agent, several ways to run it.</p>
+      <div class="modes">
+        <span class="mode"><b>quick</b> · 3 roles, short</span>
+        <span class="mode hot"><b>council</b> · default · 5–7 roles</span>
+        <span class="mode"><b>as &lt;role&gt;</b> · one lens, deep</span>
+        <span class="mode"><b>red team</b> · attack only</span>
+        <span class="mode"><b>steelman</b> · defense only</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODELS -->
+  <section id="models">
+    <div class="wrap">
+      <div class="sec-label">06 / Model policy</div>
+      <h2>Spend where it matters.</h2>
+      <p class="sec-sub">The lead classifies models by price from the OpenCode catalog at runtime — never from memory.</p>
+      <div class="tiers">
+        <div class="tier">
+          <h3>Local</h3>
+          <div class="price">$0 · slower</div>
+          <p>Free, private, weaker on long context. Great for short slices and draft passes.</p>
+        </div>
+        <div class="tier">
+          <h3>Free cloud</h3>
+          <div class="price">$0 · broad</div>
+          <p>Parallel breadth without a bill. Good for multiple brains on one artifact.</p>
+        </div>
+        <div class="tier paid">
+          <h3>Paid</h3>
+          <div class="price">$ · explicit consent</div>
+          <p>Only when you approve the roster. Never spent by default.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- INSTALL -->
+  <section id="install">
+    <div class="wrap">
+      <div class="sec-label">07 / Install</div>
+      <h2>Two files. That's it.</h2>
+      <p class="sec-sub">Copy the agents into your OpenCode config. It hot-reloads.</p>
+      <div class="install-grid">
+        <div class="code">
+          <button class="copy-btn" data-copy="git clone https://github.com/ildargiv/council-agent.git
+cp council-agent/agents/*.md ~/.config/opencode/agents/">copy</button>
+          <span class="c"># clone</span><br>
+          <span class="p">$</span> git clone https://github.com/ildargiv/council-agent.git<br><br>
+          <span class="c"># install globally</span><br>
+          <span class="p">$</span> cp council-agent/agents/*.md <span class="hl">~/.config/opencode/agents/</span><br><br>
+          <span class="c"># or per project</span><br>
+          <span class="p">$</span> cp council-agent/agents/*.md <span class="hl">.opencode/agents/</span>
+        </div>
+        <div>
+          <p style="margin-top:0;color:var(--muted);font-size:15px">Then open OpenCode and either select <code class="mono" style="color:var(--text)">council-lead</code> as the session agent, or run <code class="mono" style="color:var(--text)">council</code> as a subagent on a specific artifact.</p>
+          <p class="install-note">No dependencies. No build step. Just Markdown agents.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LANGUAGES -->
+  <section id="languages">
+    <div class="wrap">
+      <div class="sec-label">08 / Languages</div>
+      <h2>Read it in your language.</h2>
+      <p class="sec-sub">The README ships in five languages.</p>
+      <div class="langs">
+        <a class="lang on" href="https://github.com/ildargiv/council-agent/blob/main/README.md">English</a>
+        <a class="lang" href="https://github.com/ildargiv/council-agent/blob/main/README.ru.md">Русский</a>
+        <a class="lang" href="https://github.com/ildargiv/council-agent/blob/main/README.zh.md">中文</a>
+        <a class="lang" href="https://github.com/ildargiv/council-agent/blob/main/README.es.md">Español</a>
+        <a class="lang" href="https://github.com/ildargiv/council-agent/blob/main/README.de.md">Deutsch</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <span>MIT © 2026 ildargiv</span>
+    <span class="mono">one artifact · many minds</span>
+  </div>
+</footer>
+
+<script>
+  document.querySelectorAll('.copy-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var text = btn.getAttribute('data-copy');
+      if (!text) return;
+      navigator.clipboard.writeText(text).then(function () {
+        var old = btn.textContent;
+        btn.textContent = 'copied';
+        setTimeout(function () { btn.textContent = old; }, 1200);
+      });
+    });
+  });
+</script>
+</body>
+</html>

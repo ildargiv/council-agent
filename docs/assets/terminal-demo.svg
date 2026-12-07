@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="720" viewBox="0 0 1080 720" font-family="ui-monospace, SFMono-Regular, Cascadia Code, Consolas, monospace">
+  <defs>
+    <linearGradient id="glow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f0b429" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#67e8f9" stop-opacity="0.04"/>
+    </linearGradient>
+  </defs>
+  <rect width="1080" height="720" fill="#05070a"/>
+  <rect x="0.5" y="0.5" width="1079" height="719" rx="14" fill="none" stroke="#232a37"/>
+  <rect width="1080" height="44" rx="14" fill="#0d1118"/>
+  <rect y="30" width="1080" height="14" fill="#0d1118"/>
+  <line x1="0" y1="44" x2="1080" y2="44" stroke="#232a37"/>
+  <circle cx="24" cy="22" r="6" fill="#ff5f57"/>
+  <circle cx="46" cy="22" r="6" fill="#febc2e"/>
+  <circle cx="68" cy="22" r="6" fill="#28c840"/>
+  <text x="92" y="27" font-size="12" fill="#6b7484">council — examples/buggy_invoice.py · quick mode</text>
+  <rect x="0" y="44" width="1080" height="676" fill="url(#glow)"/>
+
+  <g font-size="14" xml:space="preserve">
+    <text x="28" y="76" fill="#86efac">$ <tspan fill="#c9d1d9">council examples/buggy_invoice.py --mode quick</tspan></text>
+
+    <text x="28" y="118" fill="#f0b429" font-weight="bold">VERDICT <tspan fill="#e7eaf0" font-weight="normal">needs work</tspan></text>
+    <text x="28" y="139" fill="#98a2b3">the happy path prints, but empty input, dishonest discounts and</text>
+    <text x="28" y="160" fill="#98a2b3">mixed currencies produce wrong money.</text>
+
+    <text x="28" y="202" fill="#fca5a5" font-weight="bold">BLOCKERS</text>
+    <text x="28" y="223" fill="#c4b5fd">[auditor] <tspan fill="#c9d1d9">buggy_invoice.py:12  average_invoice divides by len()</tspan></text>
+    <text x="28" y="244" fill="#6b7484">  scenario  <tspan fill="#98a2b3">average_invoice([])</tspan></text>
+    <text x="28" y="265" fill="#6b7484">  expected  <tspan fill="#98a2b3">0 or a clear error</tspan></text>
+    <text x="28" y="286" fill="#6b7484">  actual    <tspan fill="#fca5a5">ZeroDivisionError</tspan></text>
+
+    <text x="28" y="328" fill="#fca5a5">[malicious user] <tspan fill="#c9d1d9">buggy_invoice.py:17  percent is not validated</tspan></text>
+    <text x="28" y="349" fill="#6b7484">  scenario  <tspan fill="#98a2b3">apply_discount(data, 150) or (data, -10)</tspan></text>
+    <text x="28" y="370" fill="#6b7484">  expected  <tspan fill="#98a2b3">reject out-of-range input</tspan></text>
+    <text x="28" y="391" fill="#6b7484">  actual    <tspan fill="#fca5a5">150% -&gt; negative invoice, -10 silently surcharges</tspan></text>
+
+    <text x="28" y="433" fill="#c4b5fd">[auditor] <tspan fill="#c9d1d9">buggy_invoice.py:7  currency stored, never consulted</tspan></text>
+    <text x="28" y="454" fill="#6b7484">  scenario  <tspan fill="#98a2b3">one USD and one EUR invoice</tspan></text>
+    <text x="28" y="475" fill="#6b7484">  expected  <tspan fill="#98a2b3">refuse or convert</tspan></text>
+    <text x="28" y="496" fill="#6b7484">  actual    <tspan fill="#fca5a5">sums 100 USD + 100 EUR into 200</tspan></text>
+
+    <text x="28" y="538" fill="#f0b429" font-weight="bold">SHOULD FIX</text>
+    <text x="28" y="559" fill="#c4b5fd">[auditor]     <tspan fill="#98a2b3">format_money concatenates: $19.999</tspan></text>
+    <text x="28" y="580" fill="#c4b5fd">[auditor]     <tspan fill="#98a2b3">float money; Decimal imported but unused</tspan></text>
+    <text x="28" y="601" fill="#67e8f9">[maintainer]  <tspan fill="#98a2b3">total rounded before averaging</tspan></text>
+    <text x="28" y="622" fill="#67e8f9">[maintainer]  <tspan fill="#98a2b3">apply_discount mutates the caller's list</tspan></text>
+
+    <text x="28" y="664" fill="#c4b5fd">DISAGREEMENTS  <tspan fill="#98a2b3">none - roles agree on failure modes, differ on priority</tspan></text>
+    <text x="28" y="685" fill="#6b7484">NOT CHECKED     <tspan fill="#98a2b3">call sites, mixed Decimal/float, percent &gt; 100 in prod</tspan></text>
+  </g>
+</svg>
